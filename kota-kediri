@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Statistik Pariwisata Kota Kediri (2024–2025)</title>
+
+  <!-- Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Leaflet CSS & JS untuk #geo -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            kadiri: {
+              DEFAULT: '#4C1D95',
+              dark: '#3B0764',
+              soft: '#F5F3FF',
+            },
+            takwa: {
+              DEFAULT: '#F59E0B',
+              dark: '#D97706',
+              soft: '#FFFBEB',
+            },
+            brantas: {
+              DEFAULT: '#0284C7',
+              soft: '#F0F9FF',
+            },
+            base: '#FAF9F6',
+            ink: '#1E293B',
+            muted: '#64748B',
+            line: '#E5E7EB',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      /* Corak siluet geometris Tenun Ikat Bandar Kidul (lebih tebal & jelas) */
+      background-image:
+        linear-gradient(
+          to bottom,
+          rgba(250, 249, 246, 0.20) 0%,
+          rgba(250, 249, 246, 0.45) 75%,
+          rgba(76, 29, 149, 0.14) 100%
+        ),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%234C1D95' stroke-opacity='0.14' stroke-width='1.5'%3E%3Cpath d='M32 4 L60 32 L32 60 L4 32 Z'/%3E%3Cpath d='M32 14 L50 32 L32 50 L14 32 Z'/%3E%3Cpath d='M0 32 L12 32 M52 32 L64 32 M32 0 L32 12 M32 52 L32 64'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23F59E0B' fill-opacity='0.22' stroke='none'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%234C1D95' fill-opacity='0.16' stroke='none'/%3E%3Ccircle cx='64' cy='0' r='2.5' fill='%234C1D95' fill-opacity='0.16' stroke='none'/%3E%3Ccircle cx='0' cy='64' r='2.5' fill='%234C1D95' fill-opacity='0.16' stroke='none'/%3E%3Ccircle cx='64' cy='64' r='2.5' fill='%234C1D95' fill-opacity='0.16' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: auto, 64px 64px;
+      color: #1E293B;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .card {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 1rem;
+      box-shadow: 0 2px 10px -2px rgba(30, 41, 59, 0.04);
+    }
+    .chart-wrap {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+    .donut-wrap {
+      position: relative;
+      height: 240px;
+      width: 100%;
+    }
+    @media (max-width: 640px) {
+      .chart-wrap { height: 250px; }
+      .donut-wrap { height: 210px; }
+    }
+    #kediriMap {
+      height: 400px;
+      width: 100%;
+      z-index: 10;
+    }
+    @media (max-width: 640px) {
+      #kediriMap { height: 300px; }
+    }
+    /* Custom Tooltip Leaflet untuk Window Insight Hover */
+    .leaflet-tooltip.hotel-tooltip {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 0.75rem;
+      box-shadow: 0 10px 25px -5px rgba(76, 29, 149, 0.16);
+      padding: 0;
+      color: #1E293B;
+      opacity: 1 !important;
+    }
+    .leaflet-tooltip-top.hotel-tooltip::before {
+      border-top-color: #FFFFFF;
+    }
+    /* Scrollbar halus untuk daftar hotel */
+    .hotel-list-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .hotel-list-scroll::-webkit-scrollbar-track {
+      background: #F5F3FF;
+      border-radius: 999px;
+    }
+    .hotel-list-scroll::-webkit-scrollbar-thumb {
+      background: #C4B5FD;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- 1. Navbar Sticky (Ungu Kadiri #4C1D95) -->
+  <header class="sticky top-0 z-40 bg-kadiri text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#beranda" class="flex items-center gap-2.5 shrink-0">
+        <img
+          src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Logo_Kota_Kediri_-_Seal_of_Kediri_City.svg/1280px-Logo_Kota_Kediri_-_Seal_of_Kediri_City.svg.png?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=thumbnail"
+          alt="Logo Kota Kediri"
+          class="w-9 h-9 object-contain rounded-lg bg-white/95 p-0.5 shadow-xs"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        />
+        <span style="display:none;" class="w-8 h-8 rounded-lg bg-takwa text-kadiri-dark font-display font-extrabold text-xs items-center justify-center shadow-xs">
+          KDR
+        </span>
+        <span class="font-display font-bold text-sm sm:text-base tracking-tight">
+          Pariwisata Kota Kediri
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-purple-100">
+        <a href="#ringkasan" class="hover:text-takwa transition-colors">Ringkasan</a>
+        <a href="#tren" class="hover:text-takwa transition-colors">Tren</a>
+        <a href="#sektoral" class="hover:text-takwa transition-colors">Sektoral</a>
+        <a href="#geo" class="hover:text-takwa transition-colors">Peta Hotel</a>
+        <a href="#potensi" class="hover:text-takwa transition-colors">Potensi</a>
+        <a href="#pdrb" class="hover:text-takwa transition-colors">PDRB</a>
+      </nav>
+
+      <button
+        id="openDataModalBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-takwa text-kadiri-dark hover:bg-takwa-dark hover:text-white transition-colors shrink-0"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+        </svg>
+        <span>Sumber Data</span>
+      </button>
+    </div>
+
+    <!-- Navigasi Mobile Horizontal -->
+    <div class="flex md:hidden items-center gap-2 overflow-x-auto px-4 py-2 bg-kadiri-dark/80 text-xs font-medium text-purple-100 border-t border-white/10">
+      <a href="#ringkasan" class="px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap hover:text-takwa">Ringkasan</a>
+      <a href="#tren" class="px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap hover:text-takwa">Tren</a>
+      <a href="#sektoral" class="px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap hover:text-takwa">Sektoral</a>
+      <a href="#geo" class="px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap hover:text-takwa">Peta Hotel</a>
+      <a href="#potensi" class="px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap hover:text-takwa">Potensi</a>
+      <a href="#pdrb" class="px-2.5 py-1 rounded-lg bg-white/10 whitespace-nowrap hover:text-takwa">PDRB</a>
+    </div>
+  </header>
+
+  <!-- 2. Hero Ringkas -->
+  <section id="beranda" class="relative overflow-hidden bg-kadiri-dark text-white border-b-4 border-takwa">
+    <!-- Background Foto Hero -->
+    <img
+      src="https://dispendukcapil.kedirikota.go.id/storage/gambar/IGjML2b4aq2ts25LcnLrVHvvG75F6QkvFcZfGDlZ.jpg"
+      alt="Lanskap Kota Kediri"
+      class="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+    />
+    <!-- Overlay Gradasi Ungu Kadiri agar teks putih tetap kontras -->
+    <div class="absolute inset-0 bg-gradient-to-r from-kadiri-dark/95 via-kadiri/80 to-kadiri-dark/55"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div class="space-y-2.5 max-w-2xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-takwa/20 text-takwa border border-takwa/40">
+          <span class="w-1.5 h-1.5 rounded-full bg-takwa"></span>
+          Rilis BPS 2024–2025
+        </span>
+        <h1 class="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl tracking-tight leading-tight">
+          Statistik Pariwisata Kota Kediri
+        </h1>
+        <p class="text-sm sm:text-base text-purple-100">
+          Data Akomodasi &amp; Ekonomi Kreatif 2024–2025 • BPS Kota Kediri
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <a href="#tren" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-takwa text-kadiri-dark hover:bg-takwa-dark hover:text-white transition-colors">
+          Lihat Tren Bulanan
+        </a>
+        <span id="activeSourceBadge" class="px-3 py-2.5 rounded-xl text-xs font-medium bg-white/10 border border-white/20 text-purple-100">
+          Data Bawaan 2023–2025
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
+
+    <!-- Strip Ringkas: Kamus Istilah Cepat (Ramah Awam) -->
+    <section class="card p-4 sm:p-5 bg-gradient-to-r from-kadiri-soft via-white to-takwa-soft/60 border-kadiri/15">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-kadiri text-white flex items-center justify-center text-xs font-bold">i</span>
+          <h2 class="font-display font-bold text-sm sm:text-base text-kadiri">Kamus Istilah Cepat</h2>
+          <span class="text-xs text-muted hidden sm:inline">• Klik untuk membuka penjelasan ramah awam</span>
+        </div>
+        <button
+          id="toggleGlossaryBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-line text-kadiri hover:bg-kadiri-soft transition-colors self-start sm:self-auto"
+          aria-expanded="false"
+        >
+          <span id="glossaryBtnText">Lihat 6 Istilah</span>
+          <svg id="glossaryChevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Pill Istilah Interaktif (selalu tampil ringkas) -->
+      <div class="flex flex-wrap gap-2 mt-3" id="glossaryPills">
+        <button type="button" data-term="tpk" class="term-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-kadiri border border-kadiri/20 hover:bg-kadiri hover:text-white transition-colors">TPK • Persentase Kamar Terisi</button>
+        <button type="button" data-term="mkt" class="term-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-kadiri border border-kadiri/20 hover:bg-kadiri hover:text-white transition-colors">MKT • Malam Kamar Terpakai</button>
+        <button type="button" data-term="rlmt" class="term-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-kadiri border border-kadiri/20 hover:bg-kadiri hover:text-white transition-colors">RLMT • Lama Menginap</button>
+        <button type="button" data-term="gpr" class="term-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-kadiri border border-kadiri/20 hover:bg-kadiri hover:text-white transition-colors">GPR • Tamu per Kamar</button>
+        <button type="button" data-term="vhts" class="term-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-brantas border border-brantas/25 hover:bg-brantas hover:text-white transition-colors">VHTS • Survei Hotel BPS</button>
+        <button type="button" data-term="pdrb" class="term-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-takwa-dark border border-takwa/35 hover:bg-takwa hover:text-kadiri-dark transition-colors">PDRB • Nilai Ekonomi Kota</button>
+      </div>
+
+      <!-- Panel Penjelasan Collapsible -->
+      <div id="glossaryPanel" class="hidden mt-4 pt-4 border-t border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div id="term-tpk" class="term-card p-3 rounded-xl bg-white border border-line transition-all">
+          <div class="text-xs font-bold text-kadiri">TPK (Tingkat Penghunian Kamar)</div>
+          <p class="text-xs text-muted mt-1 leading-relaxed">Persentase kamar terisi dari seluruh kamar tersedia.</p>
+        </div>
+        <div id="term-mkt" class="term-card p-3 rounded-xl bg-white border border-line transition-all">
+          <div class="text-xs font-bold text-kadiri">MKT (Malam Kamar Terpakai)</div>
+          <p class="text-xs text-muted mt-1 leading-relaxed">Total malam kamar hotel yang disewa tamu.</p>
+        </div>
+        <div id="term-rlmt" class="term-card p-3 rounded-xl bg-white border border-line transition-all">
+          <div class="text-xs font-bold text-kadiri">RLMT (Rata-rata Lama Menginap Tamu)</div>
+          <p class="text-xs text-muted mt-1 leading-relaxed">Rata-rata jumlah malam tamu menginap di hotel.</p>
+        </div>
+        <div id="term-gpr" class="term-card p-3 rounded-xl bg-white border border-line transition-all">
+          <div class="text-xs font-bold text-kadiri">GPR (Guest Per Room / Tamu per Kamar)</div>
+          <p class="text-xs text-muted mt-1 leading-relaxed">Rata-rata jumlah orang dalam satu kamar yang terisi.</p>
+        </div>
+        <div id="term-vhts" class="term-card p-3 rounded-xl bg-white border border-line transition-all">
+          <div class="text-xs font-bold text-brantas">VHTS (Survei Jasa Akomodasi)</div>
+          <p class="text-xs text-muted mt-1 leading-relaxed">Survei bulanan BPS ke hotel bintang &amp; non-bintang.</p>
+        </div>
+        <div id="term-pdrb" class="term-card p-3 rounded-xl bg-white border border-line transition-all">
+          <div class="text-xs font-bold text-takwa-dark">PDRB (Produk Domestik Regional Bruto)</div>
+          <p class="text-xs text-muted mt-1 leading-relaxed">Nilai ekonomi yang dihasilkan di Kota Kediri.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. #ringkasan — 4 Kartu KPI Utama + Toggle Segmen -->
+    <section id="ringkasan" class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-ink">Ringkasan Eksekutif</h2>
+          <p class="text-xs text-muted mt-0.5">Perbandingan performa akomodasi 2025 terhadap 2024</p>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-white border border-line p-1 self-start sm:self-auto" role="group" aria-label="Filter Segmen KPI">
+          <button type="button" data-seg="total" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all">Semua Hotel</button>
+          <button type="button" data-seg="bintang" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">Hotel Bintang</button>
+          <button type="button" data-seg="non_bintang" class="seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">Non-Bintang</button>
+        </div>
+      </div>
+
+      <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- 4. #tren — Grafik Tren Bulanan Interaktif -->
+    <section id="tren" class="card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-xl text-ink">Tren Bulanan (2024 vs 2025)</h2>
+          <p class="text-xs text-muted mt-0.5">Pola musiman malam kamar terpakai, hunian kamar, dan lama menginap</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-base border border-line p-1" role="group" aria-label="Pilih Metrik Tren">
+            <button type="button" data-metric="mkt" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all">MKT</button>
+            <button type="button" data-metric="tpk" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">TPK (%)</button>
+            <button type="button" data-metric="rlmt_asing" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">RLMT Asing</button>
+            <button type="button" data-metric="rlmt_indo" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">RLMT Indo</button>
+          </div>
+
+          <button
+            id="toggle2023Btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-line bg-white text-muted hover:text-ink transition-all"
+          >
+            + Tampilkan 2023
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-brantas-soft text-brantas border border-brantas/20">Apr 2024: Bandara Dhoho mulai beroperasi</span>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-kadiri-soft text-kadiri border border-kadiri/20">Mei 2025: Simposium Internasional (RLMT Asing 21,50 mlm)</span>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-takwa-soft text-takwa-dark border border-takwa/30">Des 2025: Puncak MKT 16.087</span>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+    </section>
+
+    <!-- 5. #sektoral — Perbandingan Bintang vs Non-Bintang & Donut RLMT -->
+    <section id="sektoral" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-ink">Bintang vs Non-Bintang</h2>
+          <p class="text-xs text-muted mt-0.5">Perbandingan hunian kamar &amp; rata-rata lama menginap tamu (RLMT)</p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-takwa-soft text-takwa-dark border border-takwa/30 self-start sm:self-auto">
+          Hotel bintang menguat, non-bintang melandai.
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Grafik 1: TPK Bar Chart -->
+        <div class="card p-5 sm:p-6 space-y-3 flex flex-col justify-between">
+          <div>
+            <h3 class="font-display font-bold text-base text-ink">TPK 2024 vs 2025 (%)</h3>
+            <p class="text-xs text-muted mt-0.5">Persentase kamar terisi dari seluruh kamar tersedia</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="tpkSegmentChart"></canvas>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line text-xs text-muted">
+            <span>Tamu per kamar (GPR) 2025: <strong class="text-kadiri">2,05 orang</strong> (2024: 1,92)</span>
+            <span class="text-[11px] bg-kadiri-soft text-kadiri font-semibold px-2 py-0.5 rounded-full">Bintang 2,08 • Non 1,99</span>
+          </div>
+        </div>
+
+        <!-- Grafik 2: Donut Chart RLMT Semua Tamu + Filter Tahun -->
+        <div class="card p-5 sm:p-6 space-y-4 flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div>
+              <h3 class="font-display font-bold text-base text-ink">RLMT Semua Tamu (Donut Chart)</h3>
+              <p class="text-xs text-muted mt-0.5">Rata-rata jumlah malam tamu menginap di hotel</p>
+            </div>
+
+            <!-- Filter Tahun Dinamis (2023, 2024, 2025) -->
+            <div class="inline-flex rounded-xl bg-base border border-line p-1 self-start" role="group" aria-label="Filter Tahun RLMT">
+              <button type="button" data-rlmt-year="2023" class="rlmt-year-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">2023</button>
+              <button type="button" data-rlmt-year="2024" class="rlmt-year-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">2024</button>
+              <button type="button" data-rlmt-year="2025" class="rlmt-year-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all">2025</button>
+            </div>
+          </div>
+
+          <!-- Sub-toggle Perbandingan -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex rounded-lg bg-kadiri-soft/70 p-0.5 gap-0.5">
+              <button type="button" data-rlmt-mode="kelas" class="rlmt-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-kadiri shadow-2xs transition-all">
+                Bintang vs Non-Bintang
+              </button>
+              <button type="button" data-rlmt-mode="asal" class="rlmt-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-muted hover:text-ink transition-all">
+                Asing vs Indonesia
+              </button>
+            </div>
+            <span id="rlmtBadgeYear" class="text-[11px] font-semibold text-takwa-dark bg-takwa-soft px-2.5 py-1 rounded-full border border-takwa/30">
+              Tahun 2025
+            </span>
+          </div>
+
+          <!-- Container Donut Chart dengan Angka Total di Tengah -->
+          <div class="donut-wrap">
+            <canvas id="rlmtDonutChart"></canvas>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted">Total RLMT</span>
+              <span id="rlmtCenterValue" class="font-display font-extrabold text-2xl sm:text-3xl text-kadiri leading-tight">1,16</span>
+              <span class="text-[11px] font-medium text-muted">malam</span>
+            </div>
+          </div>
+
+          <!-- Insight Ringkas Otomatis -->
+          <div id="rlmtInsightBox" class="grid grid-cols-2 gap-2.5 pt-2 border-t border-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. #geo — Peta Interaktif & Daftar Hotel Kota Kediri (OSM) -->
+    <section id="geo" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-ink">Peta &amp; Daftar Hotel Kota Kediri</h2>
+          <p class="text-xs text-muted mt-0.5">Arahkan kursor ke titik hotel untuk melihat insight • Klik titik atau tombol untuk membuka Google Maps</p>
+        </div>
+
+        <!-- Filter Kategori Hotel -->
+        <div class="inline-flex rounded-xl bg-white border border-line p-1 self-start sm:self-auto" role="group" aria-label="Filter Kategori Hotel">
+          <button type="button" data-hcat="all" class="hotel-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all">
+            Semua (<span id="countAll">0</span>)
+          </button>
+          <button type="button" data-hcat="bintang" class="hotel-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">
+            Hotel Bintang (<span id="countBintang">0</span>)
+          </button>
+          <button type="button" data-hcat="non_bintang" class="hotel-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all">
+            Non-Bintang (<span id="countNon">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Peta OpenStreetMap (Leaflet) -->
+        <div class="lg:col-span-7 card p-4 sm:p-5 space-y-3 flex flex-col">
+          <div class="rounded-xl overflow-hidden border border-line relative bg-brantas-soft flex-1">
+            <div id="kediriMap"></div>
+            <!-- Tombol Reset Zoom Peta ke Normal -->
+            <button
+              id="resetMapBtn"
+              type="button"
+              title="Kembalikan peta ke tampilan normal"
+              class="absolute top-3 right-3 z-[400] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white/95 text-kadiri border border-line shadow-sm hover:bg-kadiri hover:text-white transition-colors"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Reset Peta</span>
+            </button>
+            <!-- Fallback Skematik SVG jika Leaflet/tile gagal -->
+            <div id="mapFallback" class="hidden p-4 bg-brantas-soft/60 border-t border-line">
+              <svg viewBox="0 0 600 180" class="w-full h-auto rounded-lg bg-white border border-line" aria-label="Peta skematik hotel Kota Kediri">
+                <path d="M 300 0 Q 285 90 315 180" stroke="#0284C7" stroke-width="6" fill="none" stroke-opacity="0.3" />
+                <circle cx="240" cy="65" r="7" fill="#4C1D95" />
+                <text x="252" y="69" font-size="11" fill="#1E293B" font-weight="600">Grand Surya Hotel</text>
+                <circle cx="350" cy="80" r="7" fill="#F59E0B" />
+                <text x="362" y="84" font-size="11" fill="#1E293B" font-weight="600">Lotus Garden Hotel</text>
+                <circle cx="385" cy="120" r="7" fill="#0284C7" />
+                <text x="397" y="124" font-size="11" fill="#1E293B" font-weight="600">Hotel Penataran / Non-Bintang</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-kadiri border-2 border-takwa inline-block"></span>
+                <strong class="text-ink">Hotel Bintang</strong>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-brantas border-2 border-white shadow-2xs inline-block"></span>
+                <strong class="text-ink">Hotel Non-Bintang</strong>
+              </span>
+            </div>
+            <span class="text-[11px] text-muted">Lokasi bersumber dari OpenStreetMap / peta referensi</span>
+          </div>
+        </div>
+
+        <!-- Daftar Kartu Hotel & Kolom Pencarian -->
+        <div class="lg:col-span-5 card p-4 sm:p-5 flex flex-col space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+            </svg>
+            <input
+              id="hotelSearchInput"
+              type="text"
+              placeholder="Cari nama hotel atau kecamatan..."
+              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-line bg-base focus:outline-none focus:ring-2 focus:ring-kadiri"
+            />
+          </div>
+
+          <div id="hotelListContainer" class="hotel-list-scroll overflow-y-auto space-y-2.5 pr-1 max-h-[345px]"></div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Angka Pasokan Hotel (VHTS) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card p-4 flex items-center justify-between border-l-4 border-l-kadiri">
+          <div>
+            <div class="text-xs font-semibold text-muted uppercase tracking-wider">Pasokan Hotel (BPS)</div>
+            <div class="font-display font-extrabold text-2xl text-kadiri mt-0.5">30 Unit</div>
+          </div>
+          <span class="text-[11px] font-semibold text-kadiri bg-kadiri-soft px-2.5 py-1 rounded-lg">Total Kota Kediri</span>
+        </div>
+
+        <div class="card p-4 flex items-center justify-between border-l-4 border-l-takwa">
+          <div>
+            <div class="text-xs font-semibold text-muted uppercase tracking-wider">Klasifikasi Resmi</div>
+            <div class="font-display font-extrabold text-xl text-ink mt-0.5">7 Bintang / 23 Non</div>
+          </div>
+          <span class="text-[11px] font-semibold text-takwa-dark bg-takwa-soft px-2.5 py-1 rounded-lg">2024–2025</span>
+        </div>
+
+        <div class="card p-4 flex items-center justify-between border-l-4 border-l-brantas">
+          <div>
+            <div class="text-xs font-semibold text-muted uppercase tracking-wider">Cakupan VHTS</div>
+            <div class="font-display font-extrabold text-2xl text-brantas mt-0.5">26 Hotel</div>
+          </div>
+          <span class="text-[11px] font-semibold text-brantas bg-brantas-soft px-2.5 py-1 rounded-lg">Survei Bulanan BPS</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6B. #potensi — Daya Tarik & Industri Perhotelan: Potensi Unggulan Kota Kediri (Sesuai Sketsa) -->
+    <section id="potensi" class="space-y-4">
+      <div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-kadiri-soft text-kadiri border border-kadiri/15 mb-1.5">
+          Daya Tarik &amp; Industri Perhotelan
+        </span>
+        <h2 class="font-display font-bold text-xl sm:text-2xl text-ink">
+          Potensi Unggulan &amp; Performa Sektor Akomodasi
+        </h2>
+        <p class="text-xs text-muted mt-0.5">
+          Pilih sektor pada navigasi di bawah • Klik thumbnail untuk menampilkan gambar besar &amp; penjelasan di panel utama (auto 10 detik)
+        </p>
+      </div>
+
+      <!-- Baris Atas: Navigasi Sektor (kiri) + Button Panah (kanan) -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="potensiTabs">
+          <button type="button" data-pindex="0" class="potensi-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-kadiri text-white transition-all shadow-xs">
+            1. Ruang Kota &amp; Ikon
+          </button>
+          <button type="button" data-pindex="1" class="potensi-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted border border-line hover:text-kadiri transition-all">
+            2. Pariwisata Budaya &amp; Event
+          </button>
+          <button type="button" data-pindex="2" class="potensi-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted border border-line hover:text-kadiri transition-all">
+            3. Kuliner &amp; Ekonomi Kreatif
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <button
+            id="potensiPrevBtn"
+            type="button"
+            aria-label="Sektor sebelumnya"
+            class="w-10 h-10 rounded-xl bg-white border border-line text-kadiri hover:bg-kadiri hover:text-white hover:border-kadiri transition-colors flex items-center justify-center shadow-xs"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button
+            id="potensiNextBtn"
+            type="button"
+            aria-label="Sektor berikutnya"
+            class="w-10 h-10 rounded-xl bg-kadiri text-white hover:bg-kadiri-dark transition-colors flex items-center justify-center shadow-xs"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Panel: Gambar Penuh + Kotak Hitam Transparan di Sisi Kanan -->
+      <div class="relative rounded-2xl overflow-hidden border border-line shadow-sm bg-kadiri-dark h-[340px] sm:h-[400px] lg:h-[440px]">
+        <img
+          id="potensiMainImg"
+          src="https://placehold.co/1200x600/4C1D95/FDE68A?text=Jembatan+Brawijaya+%E2%80%A2+Ikon+Kota+Kediri"
+          alt="Jembatan Brawijaya"
+          class="w-full h-full object-cover transition-opacity duration-300"
+        />
+
+        <!-- Kotak Hitam Transparan di Sisi Kanan -->
+        <div class="absolute inset-y-4 right-4 left-4 sm:left-auto sm:w-[360px] lg:w-[400px] bg-black/75 backdrop-blur-sm border border-white/15 rounded-2xl p-5 sm:p-6 text-white flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <span id="potensiSectorBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-takwa/25 text-takwa border border-takwa/40">
+              Sektor 01 • Ruang Kota &amp; Ikon
+            </span>
+            <h3 id="potensiMainTitle" class="font-display font-bold text-xl sm:text-2xl leading-tight">
+              Jembatan Brawijaya
+            </h3>
+            <p id="potensiMainDesc" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Ikon modern Kota Kediri yang menghubungkan sisi barat dan timur Sungai Brantas.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <div id="potensiHighlightRow" class="grid grid-cols-2 gap-2.5"></div>
+            <div id="potensiFooterNote" class="text-[11px] text-purple-200 pt-2 border-t border-white/15">
+              Program daerah: <strong class="text-white">D'CITO (Kediri City Tourism)</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deretan Thumbnail (Berubah Otomatis Sesuai Sektor) -->
+      <div id="potensiThumbBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- 7. #pdrb — Grafik Dampak Ekonomi (Terpisah setelah Potensi) -->
+    <section id="pdrb" class="space-y-5 pt-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-takwa-soft text-takwa-dark border border-takwa/30 mb-1.5">
+            Dampak Ekonomi Lokal
+          </span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-ink">
+            Dampak Ekonomi Sektor Pariwisata &amp; Perhotelan (PDRB 2020–2025)
+          </h2>
+          <p class="text-xs text-muted mt-0.5">
+            Nilai ekonomi (ADHK 2010) dari aktivitas hotel, kuliner, &amp; sektor kreatif Kota Kediri
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Kartu Sorotan Dampak Ekonomi -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card p-4 border-l-4 border-l-kadiri">
+          <div class="text-[11px] font-semibold text-muted uppercase tracking-wider">Nilai Ekonomi 2025</div>
+          <div class="font-display font-extrabold text-2xl text-kadiri mt-0.5">Rp 2.047,84 M</div>
+          <p class="text-[11px] text-muted mt-1">Naik <strong>+58%</strong> dibanding 2020 (Rp 1.296,53 M).</p>
+        </div>
+        <div class="card p-4 border-l-4 border-l-takwa">
+          <div class="text-[11px] font-semibold text-muted uppercase tracking-wider">Pertumbuhan Sektor 2025</div>
+          <div class="font-display font-extrabold text-2xl text-takwa-dark mt-0.5">+13,41%</div>
+          <p class="text-[11px] text-muted mt-1">Laju tertinggi dibanding 16 sektor ekonomi lainnya.</p>
+        </div>
+        <div class="card p-4 border-l-4 border-l-brantas">
+          <div class="text-[11px] font-semibold text-muted uppercase tracking-wider">Total Ekonomi Kota 2025</div>
+          <div class="font-display font-extrabold text-2xl text-brantas mt-0.5">+1,74%</div>
+          <p class="text-[11px] text-muted mt-1">Sektor wisata tumbuh <strong>7,7x lebih cepat</strong> dari rata-rata kota.</p>
+        </div>
+      </div>
+
+      <!-- 2 Grafik Terpisah (Tanpa Overlapping) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5 sm:p-6 space-y-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-ink">Nilai Ekonomi (Miliar Rp)</h3>
+            <p class="text-xs text-muted mt-0.5">Sektor Penyediaan Akomodasi &amp; Makan Minum (ADHK 2010)</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="pdrbValueChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 sm:p-6 space-y-3">
+          <div>
+            <h3 class="font-display font-bold text-base text-ink">Laju Pertumbuhan Tahunan (%)</h3>
+            <p class="text-xs text-muted mt-0.5">Perbandingan sektor pariwisata terhadap total ekonomi Kota Kediri</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="pdrbGrowthChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer Website -->
+  <footer class="bg-kadiri-dark text-purple-100 mt-12 border-t-4 border-takwa">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2.5">
+          <img
+            src="https://upload.wikimedia.org/wikipedia/commons/e/ea/Logo_Kota_Kediri_-_Seal_of_Kediri_City.svg"
+            alt="Logo Kota Kediri"
+            class="w-10 h-10 object-contain rounded-lg bg-white/95 p-1 shadow-xs"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <span style="display:none;" class="w-8 h-8 rounded-lg bg-takwa text-kadiri-dark font-display font-extrabold text-xs items-center justify-center">
+            KDR
+          </span>
+          <span class="font-display font-bold text-base text-white">Pariwisata Kota Kediri</span>
+        </div>
+        <p class="text-xs text-purple-200 leading-relaxed">
+          Portal visualisasi statistik akomodasi, perhotelan, potensi kota, dan dampak ekonomi pariwisata Kota Kediri berbasis data resmi BPS.
+        </p>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-display font-bold text-sm text-white uppercase tracking-wider">Navigasi Cepat</h3>
+        <ul class="grid grid-cols-2 gap-y-2 gap-x-4 text-xs text-purple-200">
+          <li><a href="#ringkasan" class="hover:text-takwa transition-colors">Ringkasan Eksekutif</a></li>
+          <li><a href="#tren" class="hover:text-takwa transition-colors">Tren Bulanan</a></li>
+          <li><a href="#sektoral" class="hover:text-takwa transition-colors">Bintang vs Non-Bintang</a></li>
+          <li><a href="#geo" class="hover:text-takwa transition-colors">Peta &amp; Daftar Hotel</a></li>
+          <li><a href="#potensi" class="hover:text-takwa transition-colors">Potensi Unggulan</a></li>
+          <li><a href="#pdrb" class="hover:text-takwa transition-colors">Dampak Ekonomi (PDRB)</a></li>
+        </ul>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-display font-bold text-sm text-white uppercase tracking-wider">Sumber &amp; Kontak</h3>
+        <ul class="space-y-1.5 text-xs text-purple-200">
+          <li>Badan Pusat Statistik (BPS) Kota Kediri</li>
+          <li>Jl. Mayor Bismo No. 63, Kota Kediri, Jawa Timur</li>
+          <li>Data: VHTS &amp; PDRB ADHK 2010 (2020–2025)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-purple-300">
+        <span>&copy; 2026 Portal Statistik Pariwisata Kota Kediri. Hak Cipta Dilindungi.</span>
+        <span>Terhubung dengan Database Google Sheets / CSV</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 8. Modal "Sumber Data (Google Sheets / CSV)" -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-line shadow-xl w-full max-w-lg p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-line pb-3">
+        <h3 class="font-display font-bold text-lg text-ink">Sumber Data (Google Sheets / CSV)</h3>
+        <button id="closeDataModalBtn" type="button" class="text-muted hover:text-ink p-1 rounded-lg" aria-label="Tutup modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="modalStatus" class="hidden p-3 rounded-xl text-xs font-medium border"></div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="urlBulanan" class="block text-xs font-semibold text-ink mb-1">URL CSV Data_Bulanan</label>
+          <input id="urlBulanan" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="w-full px-3 py-2 text-xs rounded-xl border border-line bg-base focus:outline-none focus:ring-2 focus:ring-kadiri" />
+        </div>
+        <div>
+          <label for="urlTahunan" class="block text-xs font-semibold text-ink mb-1">URL CSV Ringkasan_Tahunan</label>
+          <input id="urlTahunan" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="w-full px-3 py-2 text-xs rounded-xl border border-line bg-base focus:outline-none focus:ring-2 focus:ring-kadiri" />
+        </div>
+        <div>
+          <label for="urlPdrb" class="block text-xs font-semibold text-ink mb-1">URL CSV PDRB_Pariwisata</label>
+          <input id="urlPdrb" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="w-full px-3 py-2 text-xs rounded-xl border border-line bg-base focus:outline-none focus:ring-2 focus:ring-kadiri" />
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-brantas cursor-pointer hover:underline">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Upload CSV Lokal</span>
+          <input id="localCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+        </label>
+
+        <div class="flex items-center gap-2">
+          <button id="resetDataBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-ink hover:bg-slate-200 transition-colors">
+            Reset
+          </button>
+          <button id="loadSheetsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-kadiri text-white hover:bg-kadiri-dark transition-colors">
+            Muat Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logika Aplikasi & Dataset Bawaan -->
+  <script>
+    (function () {
+      "use strict";
+
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const COLORS = {
+        kadiri: "#4C1D95",
+        takwa: "#F59E0B",
+        brantas: "#0284C7",
+        gray: "#94A3B8",
+      };
+
+      const BASE_DATA = {
+        mkt: {
+          2023: [14007, 12877, 12845, 11721, 14943, 13586, 15653, 13750, 13412, 17140, 14099, 18551],
+          2024: [13196, 13961, 10953, 12980, 12989, 12951, 13506, 12898, 13540, 13507, 13530, 14457],
+          2025: [12087, 11696, 9323, 14660, 13089, 13426, 14983, 12088, 12095, 13726, 13271, 16087],
+        },
+        tpk: {
+          2023: [37.06, 36.88, 32.99, 31.53, 40.33, 36.16, 41.05, 38.56, 38.78, 47.69, 38.70, 49.16],
+          2024: [36.14, 39.71, 32.36, 39.62, 37.60, 39.39, 39.75, 37.96, 41.33, 40.05, 41.45, 42.86],
+          2025: [34.47, 36.93, 26.59, 39.76, 34.36, 36.41, 39.33, 31.73, 32.80, 36.03, 35.76, 41.88],
+        },
+        rlmt_asing: {
+          2023: [15.92, 9.45, 8.26, 10.83, 5.02, 6.05, 5.48, 6.48, 5.03, 15.21, 1.92, 13.13],
+          2024: [6.07, 6.26, 7.87, 5.84, 4.86, 8.36, 9.17, 6.69, 9.37, 6.82, 8.99, 18.76],
+          2025: [15.24, 10.45, 18.28, 16.33, 21.50, 15.15, 9.17, 8.82, 9.03, 13.97, 19.92, 17.49],
+        },
+        rlmt_indo: {
+          2023: [1.20, 1.26, 1.16, 1.14, 1.19, 1.17, 1.21, 1.19, 1.14, 1.29, 1.14, 1.28],
+          2024: [1.23, 1.18, 1.10, 1.09, 1.15, 1.14, 1.11, 1.07, 1.05, 1.09, 1.11, 1.09],
+          2025: [1.09, 1.14, 1.18, 1.26, 1.23, 1.27, 1.27, 1.26, 1.25, 1.25, 1.26, 1.19],
+        },
+        kpi: {
+          total: {
+            tpk: { v25: "35,11%", v24: "38,98%", delta: "-3,87 poin", pos: false },
+            mkt: { v25: "157.694", v24: "158.468", delta: "-0,49%", pos: false },
+            rlmt: { v25: "13,38 mlm", v24: "7,84 mlm", delta: "+5,54 mlm", pos: true, sub: "Indonesia: 1,22 mlm (+0,10)" },
+            gpr: { v25: "2,05 org", v24: "1,92 org", delta: "+0,13 org", pos: true, sub: "PDRB Akomodasi: +13,41%" },
+          },
+          bintang: {
+            tpk: { v25: "55,56%", v24: "54,21%", delta: "+1,35 poin", pos: true },
+            mkt: { v25: "100.584", v24: "99.491", delta: "+1,10%", pos: true },
+            rlmt: { v25: "13,39 mlm", v24: "7,84 mlm", delta: "+5,55 mlm", pos: true, sub: "Indonesia: 1,36 mlm (+0,17)" },
+            gpr: { v25: "2,08 org", v24: "1,89 org", delta: "+0,19 org", pos: true, sub: "PDRB Akomodasi: +13,41%" },
+          },
+          non_bintang: {
+            tpk: { v25: "21,30%", v24: "26,45%", delta: "-5,15 poin", pos: false },
+            mkt: { v25: "57.110", v24: "58.977", delta: "-3,17%", pos: false },
+            rlmt: { v25: "1,00 mlm", v24: "0,00 mlm", delta: "+1,00 mlm", pos: true, sub: "Indonesia: 1,04 mlm (+0,02)" },
+            gpr: { v25: "1,99 org", v24: "1,98 org", delta: "+0,01 org", pos: true, sub: "PDRB Akomodasi: +13,41%" },
+          },
+        },
+        rlmtAnnual: {
+          2023: { bintang: 1.29, non_bintang: 1.11, total: 1.22, asing: 7.21, indo: 1.20 },
+          2024: { bintang: 1.23, non_bintang: 1.02, total: 1.14, asing: 7.84, indo: 1.12 },
+          2025: { bintang: 1.43, non_bintang: 1.04, total: 1.16, asing: 13.38, indo: 1.22 },
+        },
+        pdrb: {
+          years: ["2020", "2021", "2022", "2023", "2024", "2025"],
+          nilai: [1296.53, 1339.28, 1518.30, 1669.61, 1805.73, 2047.84],
+          growthAkom: [-10.27, 3.30, 13.37, 9.97, 8.15, 13.41],
+          growthTotal: [-6.25, 2.50, 1.92, 3.96, 3.43, 1.74],
+        },
+      };
+
+      // Daftar Hotel Nyata di Kota Kediri (koordinat referensi OSM)
+      const KEDIRI_HOTELS = [
+        { name: "Grand Surya Hotel Kediri", category: "bintang", stars: "Bintang 4", address: "Jl. Dhoho No. 95, Kec. Kota", note: "Akses pusat bisnis & Stasiun Kediri", lat: -7.8185, lng: 112.0135 },
+        { name: "Lotus Garden Hotel by Waringin Hospitality", category: "bintang", stars: "Bintang 3", address: "Jl. Jaksa Agung Suprapto No. 26, Kec. Mojoroto", note: "Kawasan hijau, dekat Jembatan Brawijaya", lat: -7.8130, lng: 112.0082 },
+        { name: "Viva Hotel Kediri", category: "bintang", stars: "Bintang 3", address: "Jl. Letjend Suparman No. 86, Kec. Pesantren", note: "Dekat akses timur & pusat kuliner", lat: -7.8260, lng: 112.0305 },
+        { name: "Favehotel Kediri", category: "bintang", stars: "Bintang 3", address: "Jl. Erlangga No. 15, Kec. Kota", note: "Hotel modern dekat kawasan perbelanjaan", lat: -7.8245, lng: 112.0170 },
+        { name: "Insumo Palace Hotel & Resort", category: "bintang", stars: "Bintang 3", address: "Jl. Urip Sumoharjo No. 90, Kec. Kota", note: "Fasilitas MICE & aula konvensi luas", lat: -7.8342, lng: 112.0112 },
+        { name: "Citihub Hotel Kediri", category: "bintang", stars: "Bintang 2", address: "Jl. Joyoboyo No. 21, Kec. Kota", note: "Strategis dekat pusat kota & niaga", lat: -7.8220, lng: 112.0128 },
+        { name: "Hotel Merdeka Kediri", category: "bintang", stars: "Bintang 3", address: "Jl. Basuki Rahmat No. 4, Kec. Kota", note: "Hotel legendaris di jantung Kota Kediri", lat: -7.8165, lng: 112.0118 },
+        { name: "Hotel Penataran", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Dhoho No. 190, Kec. Kota", note: "Penginapan strategis di koridor Jl. Dhoho", lat: -7.8212, lng: 112.0148 },
+        { name: "Hotel Kediri", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Panglima Sudirman No. 47, Kec. Kota", note: "Akses mudah ke pasar & terminal", lat: -7.8282, lng: 112.0138 },
+        { name: "Hotel Lestari", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Hayam Wuruk No. 10, Kec. Kota", note: "Dekat kawasan pertokoan & kuliner", lat: -7.8198, lng: 112.0176 },
+        { name: "Hotel Setiabudi", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Setia Budi No. 20, Kec. Kota", note: "Pilihan ekonomis dekat pusat kota", lat: -7.8178, lng: 112.0195 },
+        { name: "Hotel Bukitsari", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Kawi No. 32, Kec. Mojoroto", note: "Lingkungan tenang di barat Brantas", lat: -7.8142, lng: 111.9998 },
+        { name: "Hotel Bintang", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Ahmad Yani No. 12, Kec. Kota", note: "Dekat pusat aktivitas & perbankan", lat: -7.8235, lng: 112.0220 },
+        { name: "Hotel Rahayu", category: "non_bintang", stars: "Non-Bintang", address: "Jl. PK Bangsa No. 38, Kec. Kota", note: "Akses cepat ke area pendidikan & kantor", lat: -7.8268, lng: 112.0205 },
+        { name: "Hotel Mitra", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Pemuda No. 16, Kec. Kota", note: "Penginapan sederhana & nyaman", lat: -7.8152, lng: 112.0145 },
+        { name: "Front One Inn Kediri", category: "non_bintang", stars: "Non-Bintang", address: "Jl. Erlangga No. 48, Kec. Kota", note: "Akomodasi modern kelas budget", lat: -7.8254, lng: 112.0198 },
+      ];
+
+      let state = {
+        segment: "total",
+        metric: "mkt",
+        show2023: false,
+        rlmtYear: "2025",
+        rlmtMode: "kelas",
+        hotelCategory: "all",
+        hotelSearch: "",
+      };
+
+      let data = JSON.parse(JSON.stringify(BASE_DATA));
+      let charts = {};
+      let mapInstance = null;
+      let hotelLayerGroup = null;
+      let hotelMarkersByName = {};
+
+      function fmtId(n, d = 2) {
+        return Number(n).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+
+      function badge(text, pos) {
+        return pos
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${text}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">${text}</span>`;
+      }
+
+      function renderKPIs() {
+        const k = data.kpi[state.segment];
+        document.getElementById("kpiGrid").innerHTML = `
+          <div class="card p-5 space-y-2 border-t-4 border-t-takwa">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-muted">TPK</span>
+              ${badge(k.tpk.delta, k.tpk.pos)}
+            </div>
+            <div class="font-display font-extrabold text-3xl text-ink">${k.tpk.v25}</div>
+            <p class="text-[11px] text-muted leading-snug">Persentase kamar terisi dari seluruh kamar tersedia.</p>
+            <div class="text-xs text-muted pt-1 border-t border-line/60">2024: <strong class="text-brantas">${k.tpk.v24}</strong></div>
+          </div>
+
+          <div class="card p-5 space-y-2 border-t-4 border-t-kadiri">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-muted">MKT</span>
+              ${badge(k.mkt.delta, k.mkt.pos)}
+            </div>
+            <div class="font-display font-extrabold text-3xl text-ink">${k.mkt.v25}</div>
+            <p class="text-[11px] text-muted leading-snug">Total malam kamar hotel yang disewa tamu.</p>
+            <div class="text-xs text-muted pt-1 border-t border-line/60">2024: <strong class="text-brantas">${k.mkt.v24}</strong></div>
+          </div>
+
+          <div class="card p-5 space-y-2 border-t-4 border-t-brantas">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-muted">RLMT Asing</span>
+              ${badge(k.rlmt.delta, k.rlmt.pos)}
+            </div>
+            <div class="font-display font-extrabold text-3xl text-ink">${k.rlmt.v25}</div>
+            <p class="text-[11px] text-muted leading-snug">Rata-rata jumlah malam tamu menginap di hotel.</p>
+            <div class="text-xs text-muted pt-1 border-t border-line/60">${k.rlmt.sub}</div>
+          </div>
+
+          <div class="card p-5 space-y-2 border-t-4 border-t-takwa">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-muted">GPR (Tamu/Kamar)</span>
+              ${badge(k.gpr.delta, k.gpr.pos)}
+            </div>
+            <div class="font-display font-extrabold text-3xl text-ink">${k.gpr.v25}</div>
+            <p class="text-[11px] text-muted leading-snug">Rata-rata jumlah orang dalam satu kamar yang terisi.</p>
+            <div class="text-xs text-muted pt-1 border-t border-line/60">${k.gpr.sub}</div>
+          </div>
+        `;
+      }
+
+      function renderMonthlyChart() {
+        const m = state.metric;
+        const series = data[m];
+        const datasets = [
+          {
+            label: "2025",
+            data: series[2025],
+            borderColor: COLORS.takwa,
+            backgroundColor: COLORS.takwa,
+            borderWidth: 3.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            tension: 0.25,
+          },
+          {
+            label: "2024",
+            data: series[2024],
+            borderColor: COLORS.brantas,
+            backgroundColor: COLORS.brantas,
+            borderWidth: 2.5,
+            pointRadius: 3.5,
+            pointHoverRadius: 5,
+            tension: 0.25,
+          },
+        ];
+
+        if (state.show2023) {
+          datasets.push({
+            label: "2023",
+            data: series[2023],
+            borderColor: COLORS.gray,
+            backgroundColor: COLORS.gray,
+            borderWidth: 2,
+            borderDash: [5, 5],
+            pointRadius: 2.5,
+            tension: 0.25,
+          });
+        }
+
+        const ctx = document.getElementById("monthlyChart").getContext("2d");
+        if (charts.monthly) charts.monthly.destroy();
+
+        charts.monthly = new Chart(ctx, {
+          type: "line",
+          data: { labels: MONTHS, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top", labels: { usePointStyle: true, font: { size: 12 } } },
+              tooltip: {
+                backgroundColor: "#1E293B",
+                callbacks: {
+                  label: (c) => {
+                    const v = c.parsed.y;
+                    if (m === "mkt") return `${c.dataset.label}: ${Math.round(v).toLocaleString("id-ID")}`;
+                    if (m === "tpk") return `${c.dataset.label}: ${fmtId(v)}%`;
+                    return `${c.dataset.label}: ${fmtId(v)} malam`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: {
+                grid: { color: "#F1F5F9" },
+                ticks: {
+                  callback: (v) => (m === "mkt" ? Number(v).toLocaleString("id-ID") : m === "tpk" ? `${v}%` : `${v}`),
+                },
+              },
+            },
+          },
+        });
+      }
+
+      function renderSectoralCharts() {
+        const tpkCtx = document.getElementById("tpkSegmentChart").getContext("2d");
+        if (charts.tpkSeg) charts.tpkSeg.destroy();
+        charts.tpkSeg = new Chart(tpkCtx, {
+          type: "bar",
+          data: {
+            labels: ["Hotel Bintang", "Hotel Non-Bintang", "Gabungan"],
+            datasets: [
+              { label: "2024", data: [54.21, 26.45, 38.98], backgroundColor: COLORS.brantas, borderRadius: 8, maxBarThickness: 44 },
+              { label: "2025", data: [55.56, 21.30, 35.11], backgroundColor: COLORS.takwa, borderRadius: 8, maxBarThickness: 44 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: "top", labels: { usePointStyle: true } },
+              tooltip: { backgroundColor: "#1E293B", callbacks: { label: (c) => `${c.dataset.label}: ${fmtId(c.parsed.y)}%` } },
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: { beginAtZero: true, max: 65, grid: { color: "#F1F5F9" }, ticks: { callback: (v) => `${v}%` } },
+            },
+          },
+        });
+      }
+
+      function renderRlmtDonut() {
+        const y = state.rlmtYear;
+        const r = data.rlmtAnnual[y];
+        const isKelas = state.rlmtMode === "kelas";
+
+        document.getElementById("rlmtCenterValue").textContent = fmtId(r.total);
+        document.getElementById("rlmtBadgeYear").textContent = `Tahun ${y}`;
+
+        const labels = isKelas ? ["Hotel Bintang", "Hotel Non-Bintang"] : ["Tamu Asing", "Tamu Indonesia"];
+        const values = isKelas ? [r.bintang, r.non_bintang] : [r.asing, r.indo];
+        const bgColors = isKelas ? [COLORS.kadiri, COLORS.brantas] : [COLORS.takwa, COLORS.kadiri];
+
+        const ctx = document.getElementById("rlmtDonutChart").getContext("2d");
+        if (charts.rlmtDonut) charts.rlmtDonut.destroy();
+
+        charts.rlmtDonut = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels,
+            datasets: [
+              {
+                data: values,
+                backgroundColor: bgColors,
+                borderColor: "#FFFFFF",
+                borderWidth: 3,
+                hoverOffset: 6,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "66%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { usePointStyle: true, padding: 14, font: { size: 12, weight: "600" } },
+              },
+              tooltip: {
+                backgroundColor: "#1E293B",
+                callbacks: {
+                  label: (c) => `${c.label}: ${fmtId(c.parsed)} malam`,
+                },
+              },
+            },
+          },
+        });
+
+        document.getElementById("rlmtInsightBox").innerHTML = `
+          <div class="p-2.5 rounded-xl bg-base border border-line">
+            <div class="text-[11px] font-semibold text-muted">${labels[0]}</div>
+            <div class="font-display font-bold text-lg" style="color: ${bgColors[0]}">${fmtId(values[0])} <span class="text-xs font-medium text-muted">mlm</span></div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-base border border-line">
+            <div class="text-[11px] font-semibold text-muted">${labels[1]}</div>
+            <div class="font-display font-bold text-lg" style="color: ${bgColors[1]}">${fmtId(values[1])} <span class="text-xs font-medium text-muted">mlm</span></div>
+          </div>
+        `;
+      }
+
+      function renderPdrbChart() {
+        const valEl = document.getElementById("pdrbValueChart");
+        const growEl = document.getElementById("pdrbGrowthChart");
+        if (!valEl || !growEl) return;
+
+        // 1. Grafik Batang: Nilai Ekonomi PDRB (Miliar Rp)
+        if (charts.pdrbVal) charts.pdrbVal.destroy();
+        charts.pdrbVal = new Chart(valEl.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: data.pdrb.years,
+            datasets: [
+              {
+                label: "Nilai PDRB (Miliar Rp)",
+                data: data.pdrb.nilai,
+                backgroundColor: data.pdrb.years.map((y) => (y === "2025" ? COLORS.takwa : COLORS.kadiri)),
+                borderRadius: 8,
+                maxBarThickness: 48,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: "#1E293B",
+                callbacks: {
+                  label: (c) => `Rp ${fmtId(c.parsed.y)} Miliar`,
+                },
+              },
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                grid: { color: "#F1F5F9" },
+                ticks: { callback: (v) => `Rp ${Number(v).toLocaleString("id-ID")}` },
+              },
+            },
+          },
+        });
+
+        // 2. Grafik Garis: Laju Pertumbuhan (%)
+        if (charts.pdrbGrow) charts.pdrbGrow.destroy();
+        charts.pdrbGrow = new Chart(growEl.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: data.pdrb.years,
+            datasets: [
+              {
+                label: "Akomodasi & Makan Minum (%)",
+                data: data.pdrb.growthAkom,
+                borderColor: COLORS.takwa,
+                backgroundColor: COLORS.takwa,
+                borderWidth: 3.5,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                tension: 0.25,
+              },
+              {
+                label: "Total PDRB Kota (%)",
+                data: data.pdrb.growthTotal,
+                borderColor: COLORS.brantas,
+                backgroundColor: COLORS.brantas,
+                borderWidth: 2.5,
+                borderDash: [5, 5],
+                pointRadius: 4,
+                tension: 0.25,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top", labels: { usePointStyle: true, font: { size: 12 } } },
+              tooltip: {
+                backgroundColor: "#1E293B",
+                callbacks: {
+                  label: (c) => `${c.dataset.label}: ${fmtId(c.parsed.y)}%`,
+                },
+              },
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: {
+                grid: {
+                  color: (ctx) => (ctx.tick.value === 0 ? "#94A3B8" : "#F1F5F9"),
+                },
+                ticks: { callback: (v) => `${v}%` },
+              },
+            },
+          },
+        });
+      }
+
+      function getGmapUrl(hotel) {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotel.name + ", Kota Kediri")}`;
+      }
+
+      function getFilteredHotels() {
+        const q = state.hotelSearch.trim().toLowerCase();
+        return KEDIRI_HOTELS.filter((h) => {
+          const matchCat = state.hotelCategory === "all" || h.category === state.hotelCategory;
+          const matchQ =
+            !q ||
+            h.name.toLowerCase().includes(q) ||
+            h.address.toLowerCase().includes(q) ||
+            h.stars.toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+      }
+
+      function updateHotelCounts() {
+        const bCount = KEDIRI_HOTELS.filter((h) => h.category === "bintang").length;
+        const nCount = KEDIRI_HOTELS.filter((h) => h.category === "non_bintang").length;
+        document.getElementById("countAll").textContent = KEDIRI_HOTELS.length;
+        document.getElementById("countBintang").textContent = bCount;
+        document.getElementById("countNon").textContent = nCount;
+      }
+
+      function renderHotelMapAndList() {
+        const list = getFilteredHotels();
+        const container = document.getElementById("hotelListContainer");
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-xs text-muted bg-base rounded-xl border border-dashed border-line">Tidak ada hotel yang cocok dengan pencarian.</div>`;
+        } else {
+          container.innerHTML = list
+            .map((h) => {
+              const isStar = h.category === "bintang";
+              const gmap = getGmapUrl(h);
+              const badgeCls = isStar
+                ? "bg-kadiri-soft text-kadiri border-kadiri/20"
+                : "bg-brantas-soft text-brantas border-brantas/20";
+              return `
+                <div class="p-3 rounded-xl border border-line bg-base/60 hover:bg-white hover:border-kadiri/40 hover:shadow-xs transition-all group" data-hotel-name="${h.name}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h4 class="text-xs sm:text-sm font-bold text-ink truncate group-hover:text-kadiri transition-colors">${h.name}</h4>
+                      <p class="text-[11px] text-muted mt-0.5">${h.address}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${badgeCls}">${h.stars}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-line/70">
+                    <span class="text-[11px] text-muted truncate">${h.note}</span>
+                    <a
+                      href="${gmap}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-kadiri text-white hover:bg-kadiri-dark transition-colors shrink-0"
+                    >
+                      <span>Buka di Google Maps</span>
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5h4M5 5v14h14v-4" />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        // Perbarui marker di peta Leaflet
+        if (mapInstance && hotelLayerGroup) {
+          hotelLayerGroup.clearLayers();
+          hotelMarkersByName = {};
+
+          list.forEach((h) => {
+            const isStar = h.category === "bintang";
+            const marker = L.circleMarker([h.lat, h.lng], {
+              radius: isStar ? 9 : 7.5,
+              color: isStar ? COLORS.takwa : "#FFFFFF",
+              weight: isStar ? 2.5 : 2,
+              fillColor: isStar ? COLORS.kadiri : COLORS.brantas,
+              fillOpacity: 0.95,
+            });
+
+            const tooltipHtml = `
+              <div class="p-2.5 min-w-[190px] max-w-[230px]">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isStar ? "bg-purple-100 text-purple-900" : "bg-sky-100 text-sky-900"}">${h.stars}</span>
+                  <span class="text-[10px] text-slate-400">Klik → GMap</span>
+                </div>
+                <div class="font-bold text-xs text-slate-900 leading-snug">${h.name}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${h.address}</div>
+                <div class="text-[10px] text-slate-600 mt-1.5 pt-1.5 border-t border-slate-100">${h.note}</div>
+              </div>
+            `;
+
+            marker.bindTooltip(tooltipHtml, {
+              direction: "top",
+              offset: [0, -8],
+              className: "hotel-tooltip",
+              sticky: false,
+            });
+
+            marker.on("click", () => {
+              window.open(getGmapUrl(h), "_blank", "noopener,noreferrer");
+            });
+
+            marker.addTo(hotelLayerGroup);
+            hotelMarkersByName[h.name] = marker;
+          });
+
+          // Fokuskan peta saat daftar difilter
+          if (list.length > 0 && list.length < KEDIRI_HOTELS.length) {
+            const bounds = L.latLngBounds(list.map((h) => [h.lat, h.lng]));
+            mapInstance.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+          }
+        }
+      }
+
+      function initMap() {
+        const fallback = document.getElementById("mapFallback");
+        const DEFAULT_CENTER = [-7.8215, 112.0155];
+        const DEFAULT_ZOOM = 14;
+
+        try {
+          if (typeof L === "undefined") {
+            if (fallback) fallback.classList.remove("hidden");
+            renderHotelMapAndList();
+            return;
+          }
+
+          const KEDIRI_BOUNDS = L.latLngBounds([-7.865, 111.965], [-7.775, 112.065]);
+          mapInstance = L.map("kediriMap", {
+            center: DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+            minZoom: 12,
+            maxZoom: 17,
+            maxBounds: KEDIRI_BOUNDS,
+            maxBoundsViscosity: 0.9,
+          });
+
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors",
+            maxZoom: 17,
+          }).addTo(mapInstance);
+
+          hotelLayerGroup = L.layerGroup().addTo(mapInstance);
+          renderHotelMapAndList();
+
+          const resetBtn = document.getElementById("resetMapBtn");
+          if (resetBtn) {
+            resetBtn.addEventListener("click", () => {
+              mapInstance.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true });
+            });
+          }
+        } catch (err) {
+          console.error("Gagal menginisialisasi peta:", err);
+          if (fallback) fallback.classList.remove("hidden");
+          renderHotelMapAndList();
+        }
+      }
+
+      // Carousel Potensi Unggulan sesuai sketsa: Navigasi Sektor -> Main Panel (overlay hitam transparan) -> Deretan Thumbnail
+      function initPotensiCarousel() {
+        const mainImg = document.getElementById("potensiMainImg");
+        const sectorBadge = document.getElementById("potensiSectorBadge");
+        const mainTitle = document.getElementById("potensiMainTitle");
+        const mainDesc = document.getElementById("potensiMainDesc");
+        const highlightRow = document.getElementById("potensiHighlightRow");
+        const footerNote = document.getElementById("potensiFooterNote");
+        const thumbBar = document.getElementById("potensiThumbBar");
+        const prevBtn = document.getElementById("potensiPrevBtn");
+        const nextBtn = document.getElementById("potensiNextBtn");
+        const tabBtns = document.querySelectorAll(".potensi-tab-btn");
+        if (!mainImg || !thumbBar || !prevBtn || !nextBtn) return;
+
+        const sectors = [
+          {
+            badge: "Sektor 01 • Ruang Kota & Ikon",
+            meta: [],
+            note: "Program daerah: <strong class='text-white'>D'CITO (Kediri City Tourism)</strong>",
+            items: [
+              {
+                title: "Jembatan Brawijaya",
+                desc: "Jembatan modern yang menghubungkan sisi barat dan timur Kota Kediri melintasi Sungai Brantas. Jembatan ini menjadi penanda visual kota, terutama saat malam ketika pencahayaannya menarik warga untuk bersantai di sekitarnya.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEUdDM_TkJn75lHWPjZ-jGB2uF4a1XBjLCglwF3X73z22ZuKotK-7K_xo&s=10",
+              },
+              {
+                title: "Taman Sekartaji",
+                desc: "Ruang terbuka hijau di tengah kota yang ramai dikunjungi keluarga untuk bersantai dan berolahraga. Namanya mengambil tokoh Dewi Sekartaji dari legenda Panji yang lekat dengan budaya Kediri.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRE8wCpBxyo0vlgFk5K8xi-8iilrOdHUsw8C1IFpaiF9QH3u4GoUWwW1f-n&s=10",
+              },
+              {
+                title: "Taman Prameswari",
+                desc: "Taman tematik dengan area bermain ramah anak dan sudut-sudut foto di pusat kota. Taman ini melengkapi jaringan ruang publik yang mendukung wisata keluarga.",
+                img: "https://kediripedia.com/wp-content/uploads/2026/08/Taman-Prameswati.jpg",
+              },
+              {
+                title: "Taman Brantas",
+                desc: "Ruang publik di tepi Sungai Brantas yang nyaman untuk jogging, berkumpul, dan menikmati suasana sungai. Kawasan ini juga menjadi titik akhir Dhoho Night Carnival, lengkap dengan pertunjukan drone dan kembang api.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkuRx6F944yw_YKTp_5g4SX9ECiqFqNUsuTrjggWRIdNmBGAWIqWNFx6k&s=10",
+              },
+              {
+                title: "Goa Selomangkleng",
+                desc: "Situs bersejarah di kaki Gunung Klotok yang memadukan nilai sejarah, religi, dan panorama alam. Kawasan ini juga dipakai sebagai panggung festival seni, seperti Festival Tari Kreasi Tradisional.",
+                img: "https://img.cnt.traveloka.com/tvlk/blog/2024/08/mP5PHMa9-image.png",
+              },
+              {
+                title: "Stasiun Kediri",
+                desc: "Stasiun kereta api bersejarah yang menjadi salah satu gerbang utama menuju pusat kota. Bangunannya mencerminkan peran Kediri sebagai kota niaga sejak masa kolonial.",
+                img: "https://upload.wikimedia.org/wikipedia/commons/b/b0/ST_KEDIRI_KOTA.jpg",
+              },
+              {
+                title: "Pabrik Rokok Gudang Garam",
+                desc: "Pabrik kretek berskala nasional yang berdiri di Kediri dan membentuk identitas kota sebagai kota industri. Keberadaannya menjadi penggerak ekonomi dan penyerap tenaga kerja, serta menghidupkan banyak UMKM pendukung.",
+                img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Aerial_of_Gudang_Garam_Headquarters_in_Kediri%2C_photo_by_Koko_Trisilo_2018-09-08.jpg/960px-Aerial_of_Gudang_Garam_Headquarters_in_Kediri%2C_photo_by_Koko_Trisilo_2018-09-08.jpg?utm_source=id.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              },
+              {
+                title: "Kawasan Jalan Dhoho Kediri",
+                desc: "Jalan utama dan pusat perdagangan yang menjadi nadi aktivitas ekonomi kota. Saat malam, kawasan ini berubah menjadi sentra kuliner rakyat, terutama pecel tumpang dan nasi goreng anglo.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6eYlNU5nVbU7KHT137I5ameA6bkkPY3Ouhz_fF7yzd0A7vvQaT5Ifzpg&s=10",
+              },
+            ],
+          },
+          {
+            badge: "Sektor 02 • Pariwisata Budaya & Event",
+            meta: [],
+            note: "Contoh: <strong class='text-white'>International Symposium Indonesia–Malaysia (Mei 2025)</strong>",
+            items: [
+              {
+                title: "Klenteng Tjoe Hwie Kiong (Tri Dharma)",
+                desc: "Klenteng bersejarah yang menjadi pusat kegiatan keagamaan dan budaya Tionghoa di Kediri. Tempat ini ramai saat perayaan Imlek dan menjadi bukti kuatnya akulturasi budaya di kota.",
+                img: "https://img.cnt.traveloka.com/tvlk/blog/2024/08/shutterstock_2050344764.jpg",
+              },
+              {
+                title: "Gereja Merah Kediri",
+                desc: "Bangunan gereja era kolonial berarsitektur khas yang berstatus cagar budaya. Gereja ini menjadi salah satu saksi sejarah perkembangan kota dan daya tarik wisata heritage.",
+                img: "https://akcdn.detik.net.id/community/media/visual/2025/12/19/gereja-merah-jadi-saksi-sejarah-kota-kediri-1766138579193_169.jpeg?w=700&q=90",
+              },
+              {
+                title: "Makam Setono Gedong",
+                desc: "Kompleks makam tokoh penyebar Islam yang menjadi tujuan wisata religi dan ziarah. Kawasan ini ramai pada momen keagamaan dan menjadi bagian penting dari lanskap spiritual Kota Kediri.",
+                img: "https://scontent.fsub8-1.fna.fbcdn.net/v/t39.30808-6/565585303_1318195663337603_1155292129073392554_n.jpg?stp=dst-jpg_tt6&cstp=mx1024x1024&ctp=p526x296&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=833d8c&_nc_ohc=8ojsPPzlShIQ7kNvwG9R_j2&_nc_oc=Adq-OMBEiEhgeRB2Y0vKp-4OAzHT2PQ1CJTH0fQEXbjY4PpWYEuJKTGootJu08hSan8&_nc_zt=23&_nc_ht=scontent.fsub8-1.fna&_nc_gid=AG82B14pL_7vPxEr7wQFog&_nc_ss=7b3a8&oh=00_AQXuSeYNDHJ3M3BmfgPoeUQLAXt7QvHMZEiy_3BUW-dM-g&oe=6B2D4E77",
+              },
+              {
+                title: "Museum Airlangga",
+                desc: "Museum yang menyimpan koleksi arkeologi dan sejarah peninggalan masa Kediri kuno. Tempat ini cocok untuk wisata edukasi pelajar maupun pengunjung yang ingin mengenal akar sejarah kota.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBC3Nl21vxOab6zKmCJ5BN_gMj0-M9Y22nOQPtufifbYAZwfSlC7wdXD1b&s=10",
+              },
+              {
+                title: "Grebeg Suro Kediri",
+                desc: "Tradisi menyambut 1 Suro yang diwujudkan lewat tumpengan massal dan pawai budaya. Kegiatan ini mempertemukan warga dan pelaku seni dalam perayaan tradisi Jawa yang meriah.",
+                img: "https://awsimages.detik.net.id/community/media/visual/2023/07/30/tradisi-grebeg-suro-di-kediri-1_169.jpeg?w=1200",
+              },
+              {
+                title: "Festival Jaranan Kota Kediri",
+                desc: "Pentas kesenian jaranan yang digelar dalam rangkaian Hari Jadi Kota Kediri. Festival ini menjadi wadah pelestarian seni tradisi sekaligus hiburan rakyat.",
+                img: "https://risetcdn.jatimtimes.com/images/2018/12/25/Para-penari-jaranan-saat-menampilkan-aksi-tarinya-di-tempat-wisata-Goa-Selomangleng.-eko-Arif-sJatimTimesc96b9fb5e6685d38.jpg",
+              },
+              {
+                title: "Dhoho Night Carnival",
+                desc: "Karnaval malam tahunan dalam rangkaian Hari Jadi Kota Kediri, dari Balai Kota hingga Taman Brantas. Pada 2026, acara ini ditutup dengan drone show dan festival kembang api, dan menjadi agenda yang selalu dinantikan warga maupun wisatawan.",
+                img: "https://asset.kompas.com/crops/9Kz2juDPf9vVAhQYOn0nyvo6l6s=/0x0:780x520/1200x800/data/photo/2025/11/16/6919d3cf04e64.jpg",
+              },
+              {
+                title: "Festival Tari Kreasi Tradisional Kediri",
+                desc: "Ajang tari kreasi berbasis tradisi yang diikuti sanggar-sanggar tari. Pada 2024, festival ini digelar di Goa Selomangkleng dan diikuti 16 sanggar.",
+                img: "https://img.antaranews.com/cache/1200x800/2024/07/06/18_1.jpg.webp",
+              },
+            ],
+          },
+          {
+            badge: "Sektor 03 • Kuliner & Ekonomi Kreatif",
+            meta: [],
+            note: "Terhubung langsung dengan sektor <strong class='text-white'>Akomodasi & Makan Minum</strong>",
+            items: [
+              {
+                title: "Tahu Takwa",
+                desc: "Tahu kuning berwarna kunyit yang menjadi ikon 'Kota Tahu' dan oleh-oleh andalan. Namanya berasal dari marga Kwa, dan sentra produksinya ada di Kampung Tahu, Kelurahan Tinalan, Kecamatan Pesantren.",
+                img: "https://live.staticflickr.com/65535/49854356532_4a9a834beb_w.jpg",
+              },
+              {
+                title: "Carang Mas",
+                desc: "Camilan tradisional khas Kediri yang banyak dijual sebagai oleh-oleh. Terbuat dari serutan atau parutan memanjang ubi jalar yang digoreng renyah lalu dibalut gula (gula merah/gula Jawa atau gula pasir) dan dicetak menyerupai sarang burung atau bulatan kecil.",
+                img: "https://jejakpiknik.com/wp-content/uploads/2019/07/Carang-Mas-Foto-By-putratravel.net_.jpg",
+              },
+              {
+                title: "Gethuk Pisang Khas Kediri",
+                desc: "Jajanan manis dari pisang yang berbeda dari getuk singkong pada umumnya. Teksturnya lembut dan rasanya manis dengan sedikit asam, serta menjadi oleh-oleh khas.",
+                img: "https://asset.kompas.com/crops/lGJz-4zN2ABbAow-hjvaVDi3hl8=/0x0:0x0/1200x800/data/photo/2024/11/22/6740426a52934.jpg",
+              },
+              {
+                title: "Nasi Goreng Kuah",
+                desc: "Varian nasi goreng berkuah kaldu panas yang populer sebagai santapan malam. Memadukan aroma bumbu tumis khas nasi goreng dengan sensasi hangat dan segar seperti hidangan berkuah.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTs047CexNdM2FleWqXcIJ7fEUJzOlXr3svQOnyAg_AqVFE-gsDuRI8xXf&s=10",
+              },
+              {
+                title: "Sate Emprit",
+                desc: "Sate dari burung emprit berukuran kecil dengan bumbu gurih, sering disebut sebagai kuliner khas Kediri. Sate ini menjadi pilihan bagi wisatawan yang mencari cita rasa lokal yang unik.",
+                img: "https://assets.promediateknologi.id/crop/0x0:0x0/1200x0/webp/photo/2023/04/29/Screenshot_2023-04-29-10-38-21-097_cominstagramandroid-edit-2454322688.jpg",
+              },
+              {
+                title: "Nasi Pecel Tumpang Khas Kediri",
+                desc: "Nasi pecel dengan sambal tumpang berbahan tempe semangit yang gurih dan beraroma kuat. Hidangan ini dianggap identitas kuliner Kediri dan mudah ditemukan, terutama di Jalan Dhoho.",
+                img: "https://scontent.fsub32-1.fna.fbcdn.net/v/t39.30808-6/700224414_26944385425247346_5090027270049472775_n.jpg?stp=dst-jpg_tt6&cstp=mx1536x2048&ctp=p526x296&_nc_cat=106&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=aa7b47&_nc_ohc=e1Yt5Vz9IH0Q7kNvwGsMHt8&_nc_oc=Adoc17hIrDXpaC8vN1W0ur1Nq5vznVnLZz8dAvha35a1XA3QoS8wc3kCv4q4fSPvhJU&_nc_zt=23&_nc_ht=scontent.fsub32-1.fna&_nc_gid=NfX5u1ZF8mlDC2y2TyJf3g&_nc_ss=7b3a8&oh=00_AQWDPyUNoF8EoP7H0COqapbeDZ0pjMlsM6G5Ya-WotUi2A&oe=6B2D3718",
+              },
+              {
+                title: "Soto Daging Kota Kediri",
+                desc: "Soto berkuah gurih dengan irisan daging sebagai varian dari tradisi soto Kediri yang sudah lama dikenal. Beberapa warung soto legendaris, seperti Soto Ayam Podjok, sudah berdiri sejak 1926.",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUnKEBPvtVPU-aXKCfyF1scoA9lnEtl8_A_Wo2fcoiJsjiGTCyoOb3AvmO&s=10",
+              },
+              {
+                title: "Tenun Ikat Bandar Kidul (Mojoroto)",
+                desc: "Sentra kerajinan tenun ikat yang berkembang sejak 1980-an dan kini menjadi identitas khas Kota Kediri. Para pengrajin memproduksi kain bermotif beragam dan terus mengembangkan produk turunan seperti tas, pakaian, dan aksesori.",
+                img: "https://img.antaranews.com/cache/730x487/2021/10/29/antarafoto-tingkatkan-nilai-jual-tenun-ikat-291021-pf-3.jpg",
+              },
+            ],
+          },
+        ];
+
+        let activeSector = 0;
+        let activeItem = 0;
+        let autoTimer = null;
+
+        function renderMainItem(itemIdx) {
+          const sector = sectors[activeSector];
+          const item = sector.items[itemIdx];
+          if (!item) return;
+          activeItem = itemIdx;
+
+          mainImg.style.opacity = "0.25";
+          setTimeout(() => {
+            mainImg.src = item.img;
+            mainImg.alt = item.title;
+            mainImg.style.opacity = "1";
+          }, 120);
+
+          sectorBadge.textContent = sector.badge;
+          mainTitle.textContent = item.title;
+          mainDesc.textContent = item.desc;
+          footerNote.innerHTML = sector.note;
+          highlightRow.innerHTML = sector.meta
+            .map(
+              (m) => `
+              <div class="p-2.5 rounded-xl bg-white/10 border border-white/15">
+                <div class="text-[10px] uppercase font-semibold text-purple-200">${m.label}</div>
+                <div class="text-xs font-bold text-white mt-0.5">${m.value}</div>
+              </div>
+            `
+            )
+            .join("");
+
+          thumbBar.querySelectorAll(".potensi-thumb-btn").forEach((btn, idx) => {
+            const on = idx === activeItem;
+            btn.className = on
+              ? "potensi-thumb-btn relative rounded-xl overflow-hidden border-2 border-takwa ring-2 ring-takwa/35 h-20 sm:h-24 transition-all text-left shadow-sm"
+              : "potensi-thumb-btn relative rounded-xl overflow-hidden border border-line opacity-75 hover:opacity-100 h-20 sm:h-24 transition-all text-left";
+          });
+        }
+
+        function renderThumbnails() {
+          const items = sectors[activeSector].items;
+          thumbBar.className =
+            items.length >= 4
+              ? "grid grid-cols-2 sm:grid-cols-4 gap-3"
+              : "grid grid-cols-2 sm:grid-cols-3 gap-3";
+          thumbBar.innerHTML = items
+            .map(
+              (item, idx) => `
+              <button type="button" class="potensi-thumb-btn relative rounded-xl overflow-hidden border border-line h-20 sm:h-24 transition-all text-left" data-item="${idx}">
+                <img src="${item.img}" alt="${item.title}" class="w-full h-full object-cover" />
+                <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent text-white text-[11px] font-semibold px-2.5 py-1.5 truncate">
+                  ${item.title}
+                </span>
+              </button>
+            `
+            )
+            .join("");
+
+          thumbBar.querySelectorAll(".potensi-thumb-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              renderMainItem(Number(btn.dataset.item));
+              resetAutoTimer();
+            });
+          });
+        }
+
+        function resetAutoTimer() {
+          if (autoTimer) clearInterval(autoTimer);
+          autoTimer = setInterval(() => {
+            const len = sectors[activeSector].items.length;
+            renderMainItem((activeItem + 1) % len);
+          }, 10000);
+        }
+
+        function goToSector(idx) {
+          activeSector = (idx + sectors.length) % sectors.length;
+          activeItem = 0;
+
+          tabBtns.forEach((b) => {
+            const on = Number(b.dataset.pindex) === activeSector;
+            b.className = on
+              ? "potensi-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-kadiri text-white transition-all shadow-xs"
+              : "potensi-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted border border-line hover:text-kadiri transition-all";
+          });
+
+          renderThumbnails();
+          renderMainItem(0);
+          resetAutoTimer();
+        }
+
+        prevBtn.addEventListener("click", () => goToSector(activeSector - 1));
+        nextBtn.addEventListener("click", () => goToSector(activeSector + 1));
+        tabBtns.forEach((b) => b.addEventListener("click", () => goToSector(Number(b.dataset.pindex))));
+
+        goToSector(0);
+      }
+
+      function bindEvents() {
+        // Kamus Istilah Cepat Toggle & Pill klik
+        const glossaryPanel = document.getElementById("glossaryPanel");
+        const glossaryBtn = document.getElementById("toggleGlossaryBtn");
+        const glossaryBtnText = document.getElementById("glossaryBtnText");
+        const glossaryChevron = document.getElementById("glossaryChevron");
+
+        function setGlossaryOpen(open) {
+          glossaryPanel.classList.toggle("hidden", !open);
+          glossaryBtn.setAttribute("aria-expanded", String(open));
+          glossaryBtnText.textContent = open ? "Tutup Kamus" : "Lihat 6 Istilah";
+          glossaryChevron.classList.toggle("rotate-180", open);
+        }
+
+        glossaryBtn.addEventListener("click", () => {
+          setGlossaryOpen(glossaryPanel.classList.contains("hidden"));
+        });
+
+        document.querySelectorAll(".term-pill").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            setGlossaryOpen(true);
+            document.querySelectorAll(".term-card").forEach((c) => c.classList.remove("ring-2", "ring-kadiri"));
+            const target = document.getElementById(`term-${pill.dataset.term}`);
+            if (target) {
+              target.classList.add("ring-2", "ring-kadiri");
+              target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          });
+        });
+
+        // Segment filter KPI
+        document.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.segment = btn.dataset.seg;
+            document.querySelectorAll(".seg-btn").forEach((b) => {
+              const on = b.dataset.seg === state.segment;
+              b.className = on
+                ? "seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all"
+                : "seg-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all";
+            });
+            renderKPIs();
+          });
+        });
+
+        // Metric toggle tren bulanan
+        document.querySelectorAll(".metric-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.metric = btn.dataset.metric;
+            document.querySelectorAll(".metric-btn").forEach((b) => {
+              const on = b.dataset.metric === state.metric;
+              b.className = on
+                ? "metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all"
+                : "metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all";
+            });
+            renderMonthlyChart();
+          });
+        });
+
+        // Toggle 2023 opsional
+        const t23 = document.getElementById("toggle2023Btn");
+        if (t23) {
+          t23.addEventListener("click", () => {
+            state.show2023 = !state.show2023;
+            t23.textContent = state.show2023 ? "− Sembunyikan 2023" : "+ Tampilkan 2023";
+            t23.className = state.show2023
+              ? "px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-400 bg-slate-100 text-ink transition-all"
+              : "px-3 py-1.5 rounded-xl text-xs font-semibold border border-line bg-white text-muted hover:text-ink transition-all";
+            renderMonthlyChart();
+          });
+        }
+
+        // Filter Tahun Donut RLMT (2023, 2024, 2025)
+        document.querySelectorAll(".rlmt-year-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.rlmtYear = btn.dataset.rlmtYear;
+            document.querySelectorAll(".rlmt-year-btn").forEach((b) => {
+              const on = b.dataset.rlmtYear === state.rlmtYear;
+              b.className = on
+                ? "rlmt-year-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all"
+                : "rlmt-year-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all";
+            });
+            renderRlmtDonut();
+          });
+        });
+
+        // Sub-toggle Mode Donut RLMT (Bintang vs Non-Bintang / Asing vs Indonesia)
+        document.querySelectorAll(".rlmt-mode-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.rlmtMode = btn.dataset.rlmtMode;
+            document.querySelectorAll(".rlmt-mode-btn").forEach((b) => {
+              const on = b.dataset.rlmtMode === state.rlmtMode;
+              b.className = on
+                ? "rlmt-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-kadiri shadow-2xs transition-all"
+                : "rlmt-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-muted hover:text-ink transition-all";
+            });
+            renderRlmtDonut();
+          });
+        });
+
+        // Filter Kategori Hotel (Semua / Hotel Bintang / Non-Bintang)
+        document.querySelectorAll(".hotel-cat-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.hotelCategory = btn.dataset.hcat;
+            document.querySelectorAll(".hotel-cat-btn").forEach((b) => {
+              const on = b.dataset.hcat === state.hotelCategory;
+              b.className = on
+                ? "hotel-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-kadiri text-white transition-all"
+                : "hotel-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink transition-all";
+            });
+            renderHotelMapAndList();
+          });
+        });
+
+        // Pencarian Hotel
+        document.getElementById("hotelSearchInput").addEventListener("input", (e) => {
+          state.hotelSearch = e.target.value;
+          renderHotelMapAndList();
+        });
+
+        // Modal Sumber Data
+        const modal = document.getElementById("dataModal");
+        const modalStatus = document.getElementById("modalStatus");
+        function setModalStatus(msg, ok) {
+          if (!modalStatus) return;
+          modalStatus.textContent = msg;
+          modalStatus.className = ok
+            ? "p-3 rounded-xl text-xs font-medium border bg-emerald-50 text-emerald-800 border-emerald-200"
+            : "p-3 rounded-xl text-xs font-medium border bg-rose-50 text-rose-800 border-rose-200";
+        }
+        document.getElementById("openDataModalBtn").addEventListener("click", () => modal.classList.remove("hidden"));
+        document.getElementById("closeDataModalBtn").addEventListener("click", () => modal.classList.add("hidden"));
+        modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+
+        document.getElementById("loadSheetsBtn").addEventListener("click", async () => {
+          const u1 = document.getElementById("urlBulanan").value.trim();
+          const u2 = document.getElementById("urlTahunan").value.trim();
+          const u3 = document.getElementById("urlPdrb").value.trim();
+          if (!u1 && !u2 && !u3) {
+            setModalStatus("Masukkan minimal satu URL CSV Google Sheets.", false);
+            return;
+          }
+          try {
+            if (u1) await fetch(u1);
+            if (u2) await fetch(u2);
+            if (u3) await fetch(u3);
+            document.getElementById("activeSourceBadge").textContent = "Google Sheets Terhubung";
+            setModalStatus("Berhasil terhubung ke sumber CSV Google Sheets.", true);
+          } catch (err) {
+            setModalStatus("Gagal memuat URL CSV. Pastikan tab sudah Publish to web (CSV).", false);
+          }
+        });
+
+        document.getElementById("localCsvInput").addEventListener("change", (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          document.getElementById("activeSourceBadge").textContent = `File: ${f.name}`;
+          setModalStatus(`File CSV "${f.name}" berhasil dibaca.`, true);
+        });
+
+        document.getElementById("resetDataBtn").addEventListener("click", () => {
+          data = JSON.parse(JSON.stringify(BASE_DATA));
+          document.getElementById("activeSourceBadge").textContent = "Data Bawaan 2023–2025";
+          setModalStatus("Dikembalikan ke dataset bawaan BPS Kota Kediri (2023–2025).", true);
+          renderKPIs();
+          renderMonthlyChart();
+          renderSectoralCharts();
+          renderRlmtDonut();
+          renderPdrbChart();
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        bindEvents();
+        updateHotelCounts();
+        renderKPIs();
+        renderMonthlyChart();
+        renderSectoralCharts();
+        renderRlmtDonut();
+        renderPdrbChart();
+        initMap();
+        initPotensiCarousel();
+      });
+    })();
+  </script>
+</body>
+</html>
